@@ -5,8 +5,6 @@
 
 namespace {
 
-constexpr int kScreenW = 240;
-constexpr int kScreenH = 135;
 constexpr int kBarH = 18;
 constexpr int kCols = 3;
 constexpr int kRows = 2;
@@ -21,6 +19,8 @@ constexpr uint16_t kMuted = 0xC618;
 constexpr uint16_t kAccent = 0x07FF;
 constexpr uint16_t kHiText = 0x0000;
 
+int screenW = 240;
+int screenH = 135;
 M5Canvas* canvas = nullptr;
 bool useSprite = false;
 
@@ -32,7 +32,7 @@ lgfx::LovyanGFX& gfx() {
 }
 
 void drawStatusBar(lgfx::LovyanGFX& d, const UiState& state) {
-    d.fillRect(0, 0, kScreenW, kBarH, kBarBg);
+    d.fillRect(0, 0, screenW, kBarH, kBarBg);
 
     const Layer& layer = kLayers[state.layerIndex];
     d.setTextDatum(middle_left);
@@ -46,7 +46,7 @@ void drawStatusBar(lgfx::LovyanGFX& d, const UiState& state) {
              gTransport.linkLabel());
     d.setTextDatum(middle_center);
     d.setTextColor(kText, kBarBg);
-    d.drawString(mid, kScreenW / 2, kBarH / 2);
+    d.drawString(mid, screenW / 2, kBarH / 2);
 
     char bat[8];
     if (state.batteryPercent < 0) {
@@ -56,16 +56,16 @@ void drawStatusBar(lgfx::LovyanGFX& d, const UiState& state) {
     }
     d.setTextDatum(middle_right);
     d.setTextColor(kMuted, kBarBg);
-    d.drawString(bat, kScreenW - 4, kBarH / 2);
+    d.drawString(bat, screenW - 4, kBarH / 2);
 }
 
 void drawGrid(lgfx::LovyanGFX& d, const UiState& state) {
     const int gridTop = kBarH + 2;
-    const int gridH = kScreenH - gridTop - 2;
-    const int cellW = (kScreenW - kPad * (kCols + 1)) / kCols;
+    const int gridH = screenH - gridTop - 2;
+    const int cellW = (screenW - kPad * (kCols + 1)) / kCols;
     const int cellH = (gridH - kPad * (kRows + 1)) / kRows;
 
-    d.fillRect(0, kBarH, kScreenW, kScreenH - kBarH, kBg);
+    d.fillRect(0, kBarH, screenW, screenH - kBarH, kBg);
 
     const Layer& layer = kLayers[state.layerIndex];
     for (uint8_t i = 0; i < layer.count && i < kCols * kRows; ++i) {
@@ -96,8 +96,15 @@ void drawGrid(lgfx::LovyanGFX& d, const UiState& state) {
 
 void uiBegin() {
     auto& display = M5Cardputer.Display;
-    // M5GFX 0.3+: rotation 0 is the Cardputer's upright 240x135 landscape.
-    display.setRotation(0);
+    // Official M5Cardputer examples use rotation 1 for landscape.
+    // M5GFX 0.3+ remaps Cardputer so that same landscape view is rotation 0.
+    display.setRotation(1);
+    if (display.width() < display.height()) {
+        display.setRotation(0);
+    }
+    screenW = display.width();
+    screenH = display.height();
+
     display.setBrightness(80);
     display.fillScreen(kBg);
 
@@ -105,7 +112,7 @@ void uiBegin() {
     static M5Canvas sprite(&display);
     canvas = &sprite;
     canvas->setColorDepth(16);
-    useSprite = canvas->createSprite(kScreenW, kScreenH);
+    useSprite = canvas->createSprite(screenW, screenH);
 }
 
 void uiDraw(const UiState& state) {
